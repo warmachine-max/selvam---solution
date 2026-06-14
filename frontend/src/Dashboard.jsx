@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { io } from 'socket.io-client';
 
-const socket = io('http://localhost:5000');
+// --- PRODUCTION ROUTING BASE CONFIGURATION ---
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
+const socket = io(BACKEND_URL);
 
 const Dashboard = () => {
   const [complaints, setComplaints] = useState([]);
@@ -9,10 +11,10 @@ const Dashboard = () => {
   const [selectedId, setSelectedId] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
 
-  // --- NEW: ROLE SELECTION SIMULATION ---
+  // --- ROLE SELECTION SIMULATION ---
   const [currentUserRole, setCurrentUserRole] = useState('Admin'); // 'Admin', 'Arun', 'Suresh'
 
-  // --- NEW: SEARCH INPUT STATE ---
+  // --- SEARCH INPUT STATE ---
   const [searchQuery, setSearchQuery] = useState('');
 
   // --- SORTING STATE ---
@@ -28,7 +30,8 @@ const Dashboard = () => {
   });
 
   useEffect(() => {
-    fetch('http://localhost:5000/api/complaints')
+    // USING DYNAMIC PRODUCTION ROUTING PATH FOR FETCH
+    fetch(`${BACKEND_URL}/api/complaints`)
       .then((res) => res.json())
       .then((resData) => {
         if (resData.success) setComplaints(resData.data);
@@ -59,7 +62,8 @@ const Dashboard = () => {
 
     const payload = { ...customerForm, date: dateStr, time: timeStr };
 
-    fetch('http://localhost:5000/api/complaints', {
+    // USING DYNAMIC PRODUCTION ROUTING PATH FOR SUBMISSION
+    fetch(`${BACKEND_URL}/api/complaints`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -90,7 +94,6 @@ const Dashboard = () => {
 
   // --- SECURED WORKER RESOLVE CONTROLLER ---
   const handleQuickResolve = (item) => {
-    // Check if the current user profile matches the assigned profile
     if (currentUserRole !== 'Admin' && item.allottedEngineer.toLowerCase() !== currentUserRole.toLowerCase()) {
       return alert(`Access Denied! You are logged in as ${currentUserRole}. Only ${item.allottedEngineer} can resolve this query.`);
     }
@@ -114,14 +117,12 @@ const Dashboard = () => {
   const processedComplaints = React.useMemo(() => {
     let dataList = [...complaints];
 
-    // 1. Role-Based Filter Layer
     if (currentUserRole !== 'Admin') {
       dataList = dataList.filter(item => 
         item.allottedEngineer.toLowerCase() === currentUserRole.toLowerCase()
       );
     }
 
-    // 2. Real-Time Text Search Filtering Layer
     if (searchQuery.trim() !== '') {
       const query = searchQuery.toLowerCase();
       dataList = dataList.filter(item => 
@@ -133,7 +134,6 @@ const Dashboard = () => {
       );
     }
 
-    // 3. Dynamic Sort Layer
     if (sortConfig.field !== null) {
       dataList.sort((a, b) => {
         let valA = a[sortConfig.field] ? a[sortConfig.field].toString().toLowerCase() : '';
@@ -251,8 +251,6 @@ const Dashboard = () => {
           <thead className="bg-slate-800 text-white uppercase text-xs tracking-wider select-none">
             <tr>
               <th className="p-4">Date & Time</th>
-              
-              {/* ACCESSIBLE INTERACTIVE FILTER BUTTONS */}
               <th className="p-2">
                 <button
                   type="button"
@@ -265,12 +263,10 @@ const Dashboard = () => {
                   </span>
                 </button>
               </th>
-              
               <th className="p-4">Area</th>
               <th className="p-4">Product (Model)</th>
               <th className="p-4">Problem Description</th>
               <th className="p-4">Assigned Engineer</th>
-              
               <th className="p-2">
                 <button
                   type="button"
@@ -283,7 +279,6 @@ const Dashboard = () => {
                   </span>
                 </button>
               </th>
-              
               <th className="p-4 text-center">Action Framework</th>
             </tr>
           </thead>
@@ -331,7 +326,6 @@ const Dashboard = () => {
                       </form>
                     ) : (
                       <>
-                        {/* ONLY SYSTEM ADMIN CAN REASSIGN TARGET WORKERS */}
                         {currentUserRole === 'Admin' && (
                           <button 
                             onClick={() => {
@@ -344,7 +338,6 @@ const Dashboard = () => {
                           </button>
                         )}
 
-                        {/* WORKER RESOLUTION CONSOLE ACTION BUTTON */}
                         {item.callStatus === 'Assigned' && (
                           <button 
                             onClick={() => handleQuickResolve(item)}
